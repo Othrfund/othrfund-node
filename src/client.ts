@@ -1,3 +1,4 @@
+import { encodeMultipart } from "./multipart.ts";
 import { PagePromise } from "./pagination.ts";
 import { type Call, createTransport, type Send } from "./transport.ts";
 import type {
@@ -66,11 +67,9 @@ function referralsResource(send: Send) {
     withdraw: (id: string, options?: RequestOptions) =>
       post<Referral>(send, `/referrals/${seg(id)}/withdraw`, undefined, options),
     documents: {
-      upload: (id: string, params: DocumentUploadParams, options?: RequestOptions) => {
-        const form = new FormData();
-        form.append("category", params.category);
-        form.append("file", params.file);
-        return post<ReferralDocument>(send, `/referrals/${seg(id)}/documents`, form, options);
+      upload: async (id: string, params: DocumentUploadParams, options?: RequestOptions) => {
+        const body = await encodeMultipart(params.category, params.file);
+        return post<ReferralDocument>(send, `/referrals/${seg(id)}/documents`, body, options);
       },
     },
   };

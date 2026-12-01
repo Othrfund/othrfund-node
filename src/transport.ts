@@ -1,4 +1,5 @@
 import { OthrfundError, toOthrfundError } from "./errors.ts";
+import { RawBody } from "./multipart.ts";
 
 export const API_VERSION = "2026-12-01";
 
@@ -31,7 +32,7 @@ export interface Call {
   method: "GET" | "POST" | "PATCH" | "DELETE";
   path: string;
   query?: object;
-  /** JSON (serialised once) or a FormData (encoded once, boundary included). */
+  /** JSON (serialised once) or a RawBody (multipart, sent byte for byte). */
   body?: unknown;
   idempotency: Idempotency;
   idempotencyKey?: string;
@@ -47,13 +48,7 @@ interface Encoded {
 /** Turns the body into the exact bytes every attempt sends. */
 async function encode(body: unknown): Promise<Encoded> {
   if (body === undefined) return { bytes: undefined, contentType: undefined };
-  if (body instanceof FormData) {
-    const req = new Request("http://encode.invalid/", { method: "POST", body });
-    return {
-      bytes: new Uint8Array(await req.arrayBuffer()),
-      contentType: req.headers.get("Content-Type") ?? undefined,
-    };
-  }
+  if (body instanceof RawBody) return { bytes: body.bytes, contentType: body.contentType };
   return { bytes: JSON.stringify(body), contentType: "application/json" };
 }
 

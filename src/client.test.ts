@@ -206,3 +206,22 @@ test("a list started with after begins there; nothing is fetched until awaited",
   await pending;
   assert.equal(seen[0]?.url.searchParams.get("after"), "evt_5");
 });
+
+test("uploading the same file twice with one idempotencyKey sends identical bytes and Content-Type", async () => {
+  const { othrfund, seen } = client(() => ok({ id: "doc_1", object: "referral_document" }, 201));
+  const upload = () =>
+    othrfund.referrals.documents.upload(
+      "ref_1",
+      { category: "accounting", file: new File(["%PDF-1.7 fixture"], "accounts.pdf", { type: "application/pdf" }) },
+      { idempotencyKey: "upload-1" },
+    );
+  await upload();
+  await upload();
+  const [a, b] = seen;
+  assert.ok(a && b);
+  assert.equal(a.headers["Idempotency-Key"], "upload-1");
+  assert.equal(b.headers["Idempotency-Key"], "upload-1");
+  assert.equal(a.headers["Content-Type"], b.headers["Content-Type"]);
+  assert.match(a.headers["Content-Type"] ?? "", /^multipart\/form-data; boundary=othrfund-[0-9a-f]{32}$/);
+  assert.deepEqual(a.body, b.body);
+});

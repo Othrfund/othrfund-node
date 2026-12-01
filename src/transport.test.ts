@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OthrfundError } from "./errors.ts";
+import { encodeMultipart } from "./multipart.ts";
 import { type Call, createTransport, MAX_IN_PROGRESS_RETRIES, parseRetryAfter } from "./transport.ts";
 
 interface Seen {
@@ -170,14 +171,15 @@ test("two POSTs get two different keys; a caller's own key is sent as it is", as
 });
 
 test("a multipart POST resends the exact same bytes, boundary included", async () => {
-  const form = new FormData();
-  form.append("category", "accounting");
-  form.append("file", new File(["%PDF-1.7 fixture"], "accounts.pdf", { type: "application/pdf" }));
+  const form = await encodeMultipart(
+    "accounting",
+    new File(["%PDF-1.7 fixture"], "accounts.pdf", { type: "application/pdf" }),
+  );
   const { send, seen } = transport([apiError(503, "api_error", "unavailable"), json(201, { id: "doc_1" })]);
   await send({ method: "POST", path: "/referrals/ref_1/documents", body: form, idempotency: "key" });
   const [first, second] = seen;
   assert.ok(first && second);
-  assert.match(first.headers["Content-Type"] ?? "", /^multipart\/form-data; boundary=/);
+  assert.match(first.headers["Content-Type"] ?? "", /^multipart\/form-data; boundary=othrfund-[0-9a-f]{32}$/);
   assert.equal(first.headers["Content-Type"], second.headers["Content-Type"]);
   assert.equal(first.body, second.body);
   assert.ok(first.body?.includes('filename="accounts.pdf"'));

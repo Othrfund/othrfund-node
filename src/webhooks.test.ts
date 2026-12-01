@@ -112,3 +112,10 @@ test("a correctly signed body that is not JSON is refused as a verification erro
   const h = headers({ "webhook-signature": sign(body, id, timestamp) });
   await refused(verifyWebhook(body, h, secret, now), /^Payload is not JSON$/);
 });
+
+test("a timestamp with non-ASCII digits is refused, even when signed", async () => {
+  for (const ts of ["١٦١٤٢٦٥٣٣٠", "１６１４２６５３３０", "161426533٠"]) {
+    const h = headers({ "webhook-timestamp": ts, "webhook-signature": sign(payload, id, ts) });
+    await refused(verifyWebhook(payload, h, secret, now), /Invalid webhook-timestamp/);
+  }
+});
