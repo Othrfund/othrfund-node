@@ -55,6 +55,7 @@ export interface DocumentUploadParams {
    * The file name, with its extension (`accounts-2025.pdf`): required for a
    * plain `Blob`, optional for a `File` (it overrides `File.name`). Without any
    * name the upload throws before sending, since the API refuses it (415).
+   * A `\`, `"`, CR or LF in the name is sent %-encoded (`%5C`, `%22`, `%0D`, `%0A`).
    */
   filename?: string;
 }

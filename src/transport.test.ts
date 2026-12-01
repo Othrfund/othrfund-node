@@ -291,3 +291,43 @@ test("a 2xx whose body is not JSON, or is empty, becomes api_error / unexpected_
     assert.equal(err.requestId, "req_2xx");
   }
 });
+
+test("a 30x is never followed or retried: it is api_error / unexpected_response with its status", async () => {
+  const redirect = new Response(JSON.stringify({ object: "list", data: [] }), {
+    status: 301,
+    headers: { Location: "https://api.example/v1/referrals", "X-Request-Id": "req_301" },
+  });
+  // What fetch gives for a redirect under redirect: "manual" in a browser: an opaque response with status 0.
+  const opaque = {
+    type: "opaqueredirect",
+    status: 0,
+    ok: false,
+    headers: new Headers(),
+    body: null,
+  } as unknown as Response;
+  for (const [reply, status] of [
+    [redirect, 301],
+    [opaque, 0],
+  ] as const) {
+    const inits: RequestInit[] = [];
+    const send = createTransport({
+      apiKey: "of_test_key",
+      baseUrl: "https://api.example/v1",
+      timeout: 1000,
+      maxRetries: 3,
+      sdkHeader: "typescript/9.9.9",
+      fetch: (async (_url: string, init: RequestInit) => {
+        inits.push(init);
+        return reply;
+      }) as unknown as typeof fetch,
+      sleep: async () => {},
+    });
+    const err = await send(createCall).catch((e: unknown) => e);
+    assert.ok(err instanceof OthrfundError, `status ${status}`);
+    assert.equal(err.status, status);
+    assert.equal(err.type, "api_error");
+    assert.equal(err.code, "unexpected_response");
+    assert.equal(inits.length, 1, "not retried");
+    assert.equal(inits[0]?.redirect, "manual", "not followed");
+  }
+});

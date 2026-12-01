@@ -118,12 +118,19 @@ export function createTransport(options: TransportOptions): Send {
           headers,
           body: bytes as RequestInit["body"],
           signal: AbortSignal.timeout(options.timeout),
+          // A redirect is never followed: a followed 301 on a POST would return another resource.
+          redirect: "manual",
         });
       } catch (err) {
         // A network error or a timeout: the request may have run, so only a keyed or safe call repeats.
         if (!canRetry || call.idempotency === "unsafe") throw err;
         await options.sleep(backoff(retry));
         continue;
+      }
+      if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+        // Not an answer of the API, and not retried.
+        await res.body?.cancel();
+        throw new OthrfundError(res.status, null, res.headers.get("X-Request-Id"));
       }
       if (res.ok) {
         try {
