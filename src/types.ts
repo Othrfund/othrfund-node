@@ -11,8 +11,7 @@ export type ReferralDocument = S["ReferralDocument"];
 export type ReferralCreateParams = S["ReferralCreateParams"];
 export type DocumentCategory = S["DocumentCategory"];
 export type SandboxReferralAdvanceParams = S["SandboxReferralAdvanceParams"];
-export type Event = S["Event"];
-export type EventType = S["EventType"];
+export type EventType = Omit<S["EventType"], "sample"> & { sample: Event };
 export type EventTypeName = S["EventTypeName"];
 export type WebhookEndpoint = S["WebhookEndpoint"];
 export type WebhookEndpointWithSecret = S["WebhookEndpointWithSecret"];
@@ -22,12 +21,42 @@ export type WebhookEndpointRollSecretParams = S["WebhookEndpointRollSecretParams
 export type WebhookEndpointTestParams = S["WebhookEndpointTestParams"];
 export type DeletedWebhookEndpoint = S["DeletedWebhookEndpoint"];
 export type WebhookDelivery = S["WebhookDelivery"];
-export type WebhookDeliveryWithAttempts = S["WebhookDeliveryWithAttempts"];
+export type WebhookDeliveryWithAttempts = Omit<S["WebhookDeliveryWithAttempts"], "payload"> & { payload: Event };
 export type RequestLog = S["RequestLog"];
 export type RequestLogDetail = S["RequestLogDetail"];
 export type Me = S["Me"];
 export type ErrorIssue = S["ErrorIssue"];
 export type ErrorEnvelope = S["Error"]["error"];
+
+// The contract's generic `Event` has an untyped `data` (generated as
+// `Record<string, never>`); the typed shapes live in the six webhook schemas,
+// generated as `Event & { type?: …; data?: … }`. Take that second part and
+// make `type` and `data` required, so `Event` narrows on `type`.
+type EventBase = Omit<S["Event"], "type" | "data">;
+type Typed<K extends keyof S> = S[K] extends S["Event"] & (infer X extends { type?: string; data?: object })
+  ? EventBase & { type: NonNullable<X["type"]>; data: NonNullable<X["data"]> }
+  : never;
+
+export type ReferralCreatedEvent = Typed<"ReferralCreatedEvent">;
+export type ReferralStatusChangedEvent = Typed<"ReferralStatusChangedEvent">;
+export type ReferralDocumentAddedEvent = Typed<"ReferralDocumentAddedEvent">;
+export type ReferralFundingSecuredEvent = Typed<"ReferralFundingSecuredEvent">;
+export type ReferralDeclinedEvent = Typed<"ReferralDeclinedEvent">;
+export type ReferralWithdrawnEvent = Typed<"ReferralWithdrawnEvent">;
+export type ReferralStatusEventData = S["ReferralStatusEventData"];
+
+/**
+ * An event: switch on `type` and `data` takes that type's shape. Types added
+ * after this SDK version can still arrive at runtime; give the switch a
+ * `default` that ignores or logs them.
+ */
+export type Event =
+  | ReferralCreatedEvent
+  | ReferralStatusChangedEvent
+  | ReferralDocumentAddedEvent
+  | ReferralFundingSecuredEvent
+  | ReferralDeclinedEvent
+  | ReferralWithdrawnEvent;
 
 /** The query parameters of an operation, by operationId. */
 export type Query<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
