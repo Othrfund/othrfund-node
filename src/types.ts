@@ -33,6 +33,7 @@ export type ErrorEnvelope = S["Error"]["error"];
 // generated as `Event & { type?: …; data?: … }`. Take that second part and
 // make `type` and `data` required, so `Event` narrows on `type`.
 type EventBase = Omit<S["Event"], "type" | "data">;
+// A mismatch after regen yields never; events.test-d.ts catches it.
 type Typed<K extends keyof S> = S[K] extends S["Event"] & (infer X extends { type?: string; data?: object })
   ? EventBase & { type: NonNullable<X["type"]>; data: NonNullable<X["data"]> }
   : never;

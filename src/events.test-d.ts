@@ -1,4 +1,5 @@
 // Type tests, checked by `tsc --noEmit` (not run): `Event.data` narrows on `type` without casts.
+import type { components } from "./generated/openapi.ts";
 import type {
   Event,
   EventType,
@@ -8,6 +9,11 @@ import type {
   verifyWebhook,
   WebhookDeliveryWithAttempts,
 } from "./index.ts";
+
+// The union covers exactly the contract's event types, both ways: a seventh
+// webhook type in openapi.yaml (or a Typed<K> that became never) fails here.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+export const eventTypesMatchContract: Same<components["schemas"]["EventTypeNameParam"], Event["type"]> = true;
 
 export function handle(e: Event): ReferralStatus | string | undefined {
   switch (e.type) {
