@@ -106,3 +106,9 @@ test("an Othrfund-shaped delivery signed now verifies with the default clock", a
   );
   assert.equal(event.type, "referral.created");
 });
+
+test("a correctly signed body that is not JSON is refused as a verification error", async () => {
+  const body = "not json";
+  const h = headers({ "webhook-signature": sign(body, id, timestamp) });
+  await refused(verifyWebhook(body, h, secret, now), /^Payload is not JSON$/);
+});

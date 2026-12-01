@@ -1,4 +1,4 @@
-import { toOthrfundError } from "./errors.ts";
+import { OthrfundError, toOthrfundError } from "./errors.ts";
 
 export const API_VERSION = "2026-12-01";
 
@@ -130,7 +130,14 @@ export function createTransport(options: TransportOptions): Send {
         await options.sleep(backoff(retry));
         continue;
       }
-      if (res.ok) return (await res.json()) as T;
+      if (res.ok) {
+        try {
+          return (await res.json()) as T;
+        } catch {
+          // A 2xx that is not JSON (or is empty) is no answer of the API.
+          throw new OthrfundError(res.status, null, res.headers.get("X-Request-Id"));
+        }
+      }
 
       const outcome = await shouldRetry(res, call.idempotency);
       const capped = outcome.retry && outcome.inProgress && inProgressRetries >= MAX_IN_PROGRESS_RETRIES;

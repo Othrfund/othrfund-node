@@ -67,7 +67,11 @@ export async function verifyWebhook(
     const bytes = base64(signature);
     // crypto.subtle.verify compares in constant time.
     if (bytes && (await crypto.subtle.verify("HMAC", key, bytes, signed))) {
-      return JSON.parse(new TextDecoder().decode(body)) as Event;
+      try {
+        return JSON.parse(new TextDecoder().decode(body)) as Event;
+      } catch {
+        throw new WebhookVerificationError("Payload is not JSON");
+      }
     }
   }
   throw new WebhookVerificationError("No matching signature found");

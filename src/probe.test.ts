@@ -297,10 +297,10 @@ test("probe: raw bytes that are not valid UTF-8 are signed as bytes", async () =
   const mac = createHmac("sha256", Buffer.from(secret.slice(6), "base64"))
     .update(Buffer.concat([Buffer.from(`${msgId}.${ts}.`), Buffer.from(bytes)]))
     .digest("base64");
-  // The signature check must pass on the exact bytes; the body is not JSON so parsing may fail afterwards.
+  // The signature check must pass on the exact bytes; the body is not JSON, so it fails only at parsing.
   await assert.rejects(
     verifyWebhook(bytes, hdrs({ "webhook-signature": `v1,${mac}` }), secret, at(ts)),
-    (e: unknown) => !(e instanceof WebhookVerificationError),
+    (e: unknown) => e instanceof WebhookVerificationError && e.message === "Payload is not JSON",
   );
 });
 

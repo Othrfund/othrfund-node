@@ -277,3 +277,15 @@ test("an unsafe POST (endpoint create, roll_secret) has no key and is retried on
   await assert.rejects(c.send(unsafe), TypeError);
   assert.equal(c.seen.length, 1);
 });
+
+test("a 2xx whose body is not JSON, or is empty, becomes api_error / unexpected_response", async () => {
+  for (const body of ["<html>ok</html>", ""]) {
+    const { send } = transport([new Response(body, { status: 200, headers: { "X-Request-Id": "req_2xx" } })]);
+    const err = await send(getCall).catch((e: unknown) => e);
+    assert.ok(err instanceof OthrfundError, `body ${JSON.stringify(body)}`);
+    assert.equal(err.status, 200);
+    assert.equal(err.type, "api_error");
+    assert.equal(err.code, "unexpected_response");
+    assert.equal(err.requestId, "req_2xx");
+  }
+});
