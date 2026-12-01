@@ -3,8 +3,9 @@
 // bytes: a repeat with the same Idempotency-Key is then a replay, not a
 // `422 idempotency_key_reused` (a FormData picks a random boundary each time).
 //
-// Boundary rule (shared with the Python and Go SDKs): `othrfund-` + the first
-// 32 hex characters of sha256(category NUL filename NUL content-type NUL file bytes).
+// Boundary rule (this SDK's own; Python and Go use their own deterministic
+// rules): `othrfund-` + the first 32 hex characters of
+// sha256(category NUL filename NUL content-type NUL file bytes).
 
 import type { DocumentCategory } from "./types.ts";
 
@@ -31,10 +32,18 @@ function concat(parts: Uint8Array[]): Uint8Array {
 }
 
 /** A file name safe inside a quoted header value. */
-const quoted = (name: string) => name.replace(/"/g, "%22").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const quoted = (name: string) =>
+  name.replace(/\\/g, "%5C").replace(/"/g, "%22").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 
-export async function encodeMultipart(category: DocumentCategory, file: Blob): Promise<RawBody> {
-  const filename = file instanceof File ? file.name : "blob";
+/**
+ * The upload body. `filename` names a plain Blob (and overrides a File's
+ * name); without any name it throws, since the engine refuses a nameless file (415).
+ */
+export async function encodeMultipart(category: DocumentCategory, file: Blob, filename?: string): Promise<RawBody> {
+  filename ??= file instanceof File ? file.name : undefined;
+  if (!filename) {
+    throw new TypeError("documents.upload: the file has no name. Pass a File, or a Blob with { filename }.");
+  }
   const type = file.type || "application/octet-stream";
   const content = new Uint8Array(await file.arrayBuffer());
 

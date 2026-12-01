@@ -49,6 +49,12 @@ export interface RequestOptions {
 /** The body of `referrals.documents.upload`: the file and its category. */
 export interface DocumentUploadParams {
   category: DocumentCategory;
-  /** A `File` keeps its name; a plain `Blob` is sent as `blob`. */
+  /** A `File`, or a `Blob` together with `filename`. */
   file: Blob;
+  /**
+   * The file name, with its extension (`accounts-2025.pdf`): required for a
+   * plain `Blob`, optional for a `File` (it overrides `File.name`). Without any
+   * name the upload throws before sending, since the API refuses it (415).
+   */
+  filename?: string;
 }

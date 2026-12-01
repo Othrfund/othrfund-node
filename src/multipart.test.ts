@@ -52,9 +52,27 @@ test("the body has both parts, the exact file bytes and the closing boundary", a
   assert.equal(text(body), want);
 });
 
-test("a plain Blob is sent as blob, application/octet-stream; quotes and line breaks in a name are escaped", async () => {
-  const blob = await encodeMultipart("accounting", new Blob(["x"]));
-  assert.ok(text(blob.bytes).includes('filename="blob"\r\nContent-Type: application/octet-stream\r\n'));
+test("a Blob takes its name from filename and defaults to application/octet-stream", async () => {
+  const blob = await encodeMultipart("accounting", new Blob(["x"]), "accounts.csv");
+  assert.ok(text(blob.bytes).includes('filename="accounts.csv"\r\nContent-Type: application/octet-stream\r\n'));
+});
+
+test("filename overrides a File's own name", async () => {
+  const body = await encodeMultipart("accounting", new File(["x"], "a.pdf"), "b.pdf");
+  assert.ok(text(body.bytes).includes('filename="b.pdf"'));
+});
+
+test("a Blob without filename, or an empty name, is refused before anything is sent", async () => {
+  await assert.rejects(encodeMultipart("accounting", new Blob(["x"])), /filename/);
+  await assert.rejects(encodeMultipart("accounting", new File(["x"], "")), /filename/);
+  await assert.rejects(encodeMultipart("accounting", new Blob(["x"]), ""), /filename/);
+});
+
+test("quotes, backslashes and line breaks in a name are escaped", async () => {
   const odd = await encodeMultipart("accounting", new File(["x"], 'a"b\r\nc.pdf'));
   assert.ok(text(odd.bytes).includes('filename="a%22b%0D%0Ac.pdf"'));
+  const slash = await encodeMultipart("accounting", new File(["x"], "x.pdf\\"));
+  assert.ok(text(slash.bytes).includes('filename="x.pdf%5C"\r\n'));
+  const mid = await encodeMultipart("accounting", new File(["x"], 'a\\"b.pdf'));
+  assert.ok(text(mid.bytes).includes('filename="a%5C%22b.pdf"'));
 });

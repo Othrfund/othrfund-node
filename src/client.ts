@@ -68,7 +68,7 @@ function referralsResource(send: Send) {
       post<Referral>(send, `/referrals/${seg(id)}/withdraw`, undefined, options),
     documents: {
       upload: async (id: string, params: DocumentUploadParams, options?: RequestOptions) => {
-        const body = await encodeMultipart(params.category, params.file);
+        const body = await encodeMultipart(params.category, params.file, params.filename);
         return post<ReferralDocument>(send, `/referrals/${seg(id)}/documents`, body, options);
       },
     },

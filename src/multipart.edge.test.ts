@@ -81,14 +81,14 @@ test("a name with quotes, CR and LF parses as one part and injects no header", a
   assert.equal(await file.text(), "x");
 });
 
-test("a Blob defaults to name blob and application/octet-stream; a typed Blob keeps its type", async () => {
-  const plain = (await parse(await encodeMultipart("accounting", new Blob(["x"])))).get("file") as File;
-  assert.equal(plain.name, "blob");
+test("a Blob takes filename and defaults to application/octet-stream; a typed Blob keeps its type", async () => {
+  const plain = (await parse(await encodeMultipart("accounting", new Blob(["x"]), "a.csv"))).get("file") as File;
+  assert.equal(plain.name, "a.csv");
   assert.equal(plain.type, "application/octet-stream");
-  const typed = (await parse(await encodeMultipart("accounting", new Blob(["x"], { type: "text/csv" })))).get(
+  const typed = (await parse(await encodeMultipart("accounting", new Blob(["x"], { type: "text/csv" }), "b.csv"))).get(
     "file",
   ) as File;
-  assert.equal(typed.name, "blob");
+  assert.equal(typed.name, "b.csv");
   assert.equal(typed.type, "text/csv");
 });
 
@@ -164,4 +164,13 @@ test("upload retried after a 503 resends identical bytes, Content-Type and key; 
     assert.equal(other.headers["Content-Type"], first.headers["Content-Type"]);
     assert.equal(other.headers["Idempotency-Key"], first.headers["Idempotency-Key"]);
   }
+});
+
+test("a file name ending in a backslash still parses as a file part (escaped as %5C)", async () => {
+  const form = await parse(
+    await encodeMultipart("accounting", new File(["x"], "x.pdf\\", { type: "application/pdf" })),
+  );
+  const file = form.get("file") as File;
+  assert.equal(file.name, "x.pdf%5C");
+  assert.equal(await file.text(), "x");
 });

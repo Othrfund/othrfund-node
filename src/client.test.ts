@@ -225,3 +225,18 @@ test("uploading the same file twice with one idempotencyKey sends identical byte
   assert.match(a.headers["Content-Type"] ?? "", /^multipart\/form-data; boundary=othrfund-[0-9a-f]{32}$/);
   assert.deepEqual(a.body, b.body);
 });
+
+test("upload of a Blob without filename throws before sending; with filename it is sent", async () => {
+  const { othrfund, seen } = client(() => ok({ id: "doc_1" }, 201));
+  await assert.rejects(
+    othrfund.referrals.documents.upload("ref_1", { category: "accounting", file: new Blob(["x"]) }),
+    /filename/,
+  );
+  assert.equal(seen.length, 0);
+  await othrfund.referrals.documents.upload("ref_1", {
+    category: "accounting",
+    file: new Blob(["x"]),
+    filename: "a.csv",
+  });
+  assert.equal(seen.length, 1);
+});
