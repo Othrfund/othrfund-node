@@ -47,8 +47,13 @@ export type ReferralStatusEventData = S["ReferralStatusEventData"];
 
 /**
  * An event: switch on `type` and `data` takes that type's shape. Types added
- * after this SDK version can still arrive at runtime; give the switch a
- * `default` that ignores or logs them.
+ * after this SDK version can still arrive at runtime. The union is closed, so
+ * in a `default` branch `e` is `never`; widen it to log such an event:
+ *
+ *   default: {
+ *     const unknown = e as { type: string; id: string };
+ *     console.log("unhandled", unknown.type, unknown.id);
+ *   }
  */
 export type Event =
   | ReferralCreatedEvent

@@ -29,6 +29,25 @@ export function handle(e: Event): ReferralStatus | string | undefined {
   }
 }
 
+// The `default` branch from the `Event` JSDoc compiles as written, where `e` is `never`.
+export function logUnhandled(e: Event): void {
+  switch (e.type) {
+    case "referral.created":
+    case "referral.status_changed":
+    case "referral.document_added":
+    case "referral.funding_secured":
+    case "referral.declined":
+    case "referral.withdrawn":
+      return;
+    default: {
+      const closed: never = e;
+      void closed;
+      const unknown = e as { type: string; id: string };
+      console.log("unhandled", unknown.type, unknown.id);
+    }
+  }
+}
+
 export function narrowing(e: Event): void {
   if (e.type === "referral.status_changed") {
     const referral: Referral = e.data.object;
